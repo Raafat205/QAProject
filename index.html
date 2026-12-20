@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated Code Quality Checker (SWE314)</title>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Automated Code Quality Checker</h1>
+        <p class="subtitle">Static Java analyzer running entirely in your browser &middot; SWE314</p>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Workspace views">
+        <button class="tab active" data-tab="analyzer" role="tab" aria-selected="true">Analyzer</button>
+        <button class="tab" data-tab="rules" role="tab" aria-selected="false">
+          Rules (<span id="ruleCount">0</span>)
+        </button>
+      </nav>
+    </header>
+
+    <!-- Analyzer Tab -->
+    <main id="tab-analyzer" class="tab-panel active">
+      <!-- 1. Source Input -->
+      <section class="panel input-panel" aria-labelledby="sourceHeading">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="step-badge">1</span>
+            <h2 id="sourceHeading">Source Input</h2>
+            <span id="fileNameLabel" class="file-label">Untitled.java</span>
+          </div>
+          <span id="lineCountText" class="muted">0 lines</span>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group" aria-label="Load source">
+            <label class="file-btn">
+              Upload .java file
+              <input type="file" id="fileInput" accept=".java,.txt" hidden />
+            </label>
+            <select id="sampleSelect" aria-label="Load sample Java file">
+              <option value="">Load sample…</option>
+            </select>
+          </div>
+
+          <div class="toolbar-group" aria-label="Analysis controls">
+            <label class="toggle">
+              <input type="checkbox" id="autoAnalyze" checked />
+              <span>Auto-analyze</span>
+            </label>
+            <label class="delay-label">
+              Delay (ms)
+              <input type="number" id="debounceDelay" min="100" max="5000" step="100" value="600" />
+            </label>
+            <button id="analyzeBtn" class="btn primary">Analyze</button>
+            <button id="clearBtn" class="btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="status-row">
+          <span id="statusText" class="status idle">Ready — paste Java code, upload a file, or pick a sample.</span>
+        </div>
+
+        <textarea
+          id="codeInput"
+          spellcheck="false"
+          placeholder="Paste your Java source code here..."
+        ></textarea>
+      </section>
+
+      <!-- Results Workspace -->
+      <div id="resultsSection" class="results-section hidden">
+        <!-- 2. Analysis Summary -->
+        <section class="panel summary-panel" aria-labelledby="summaryHeading">
+          <div class="section-header">
+            <div class="section-title">
+              <span class="step-badge">2</span>
+              <h2 id="summaryHeading">Analysis Summary</h2>
+              <span id="reportMeta" class="muted"></span>
+            </div>
+            <div class="export-group">
+              <button id="exportHtmlBtn" class="btn">Download HTML report</button>
+              <button id="exportJsonBtn" class="btn">Download JSON</button>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <div class="card score-card">
+              <div class="score-card-top">
+                <div class="card-label">Quality Score</div>
+                <span id="scoreGrade" class="grade-pill good">Excellent</span>
+              </div>
+              <div class="score-value"><span id="scoreValue">100</span><small>/100</small></div>
+              <div class="score-bar-bg">
+                <div id="scoreBar" class="score-bar"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-label">Total Defects</div>
+              <div class="card-value" id="totalDefects">0</div>
+            </div>
+            <div class="card sev-high-card">
+              <div class="card-label">HIGH (-5 pts)</div>
+              <div class="card-value" id="highCount">0</div>
+            </div>
+            <div class="card sev-med-card">
+              <div class="card-label">MEDIUM (-3 pts)</div>
+              <div class="card-value" id="mediumCount">0</div>
+            </div>
+            <div class="card sev-low-card">
+              <div class="card-label">LOW (-1 pt)</div>
+              <div class="card-value" id="lowCount">0</div>
+            </div>
+          </div>
+
+          <div id="categoryBreakdown" class="category-breakdown" aria-label="Defects by category"></div>
+        </section>
+
+        <!-- 3. Inspection Workspace -->
+        <div class="split-view">
+          <section class="panel defects-panel" aria-labelledby="defectsHeading">
+            <div class="section-header">
+              <div class="section-title">
+                <span class="step-badge">3</span>
+                <h2 id="defectsHeading">Defects <span id="filteredCount" class="muted"></span></h2>
+              </div>
+              <div class="segmented" role="group" aria-label="Defects view mode">
+                <button type="button" class="seg-btn active" data-view-mode="table" aria-pressed="true">Table</button>
+                <button type="button" class="seg-btn" data-view-mode="category" aria-pressed="false">By Category</button>
+                <button type="button" class="seg-btn" data-view-mode="severity" aria-pressed="false">By Severity</button>
+              </div>
+            </div>
+
+            <div class="filters">
+              <select id="categoryFilter" aria-label="Filter by category">
+                <option value="ALL">All categories</option>
+                <option value="Syntax">Syntax</option>
+                <option value="Variables">Variables</option>
+                <option value="Logic">Logic</option>
+                <option value="Quality">Quality</option>
+              </select>
+              <select id="severityFilter" aria-label="Filter by severity">
+                <option value="ALL">All severities</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+              </select>
+              <input type="text" id="searchFilter" placeholder="Search rule, message, suggestion…" />
+              <button type="button" id="resetFiltersBtn" class="btn btn-subtle">Reset</button>
+            </div>
+
+            <div class="table-wrap">
+              <div id="defectsContainer"></div>
+              <div id="emptyDefects" class="empty-state hidden"></div>
+            </div>
+          </section>
+
+          <section class="panel code-view-panel" aria-labelledby="codeViewHeading">
+            <div class="section-header">
+              <h2 id="codeViewHeading">Code View</h2>
+              <span id="selectedLineLabel" class="muted">Click a defect row to highlight its line</span>
+            </div>
+            <div class="code-legend" aria-label="Severity highlight legend">
+              <span class="legend-item"><i class="dot dot-high"></i>HIGH</span>
+              <span class="legend-item"><i class="dot dot-medium"></i>MEDIUM</span>
+              <span class="legend-item"><i class="dot dot-low"></i>LOW</span>
+              <span class="legend-item"><i class="dot dot-selected"></i>Selected</span>
+            </div>
+            <div id="codeView" class="code-view"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Rules Tab -->
+    <main id="tab-rules" class="tab-panel">
+      <section class="panel rules-overview">
+        <div class="section-header">
+          <div>
+            <h2>Detection Rules Catalog</h2>
+            <p class="subtitle">Scoring starts at 100 and deducts HIGH (5), MEDIUM (3), and LOW (1) down to a minimum of 0.</p>
+          </div>
+        </div>
+        <div id="rulesSummaryStrip" class="rules-summary-strip" aria-label="Filter rules by category"></div>
+      </section>
+
+      <div id="rulesSections" class="rules-sections"></div>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

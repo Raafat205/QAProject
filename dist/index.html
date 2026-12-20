@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated Code Quality Checker (SWE314)</title>
+  <script type="module" crossorigin>(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const s of document.querySelectorAll('link[rel="modulepreload"]'))n(s);new MutationObserver(s=>{for(const o of s)if(o.type==="childList")for(const a of o.addedNodes)a.tagName==="LINK"&&a.rel==="modulepreload"&&n(a)}).observe(document,{childList:!0,subtree:!0});function i(s){const o={};return s.integrity&&(o.integrity=s.integrity),s.referrerPolicy&&(o.referrerPolicy=s.referrerPolicy),s.crossOrigin==="use-credentials"?o.credentials="include":s.crossOrigin==="anonymous"?o.credentials="omit":o.credentials="same-origin",o}function n(s){if(s.ep)return;s.ep=!0;const o=i(s);fetch(s.href,o)}})();const z=[{id:"SYN01",category:"Syntax",severity:"HIGH",title:"Missing semicolon",description:"Statements such as declarations, assignments, returns, and calls should end with a semicolon (;)."},{id:"SYN02",category:"Syntax",severity:"HIGH",title:"Unclosed delimiter",description:"Parentheses (), brackets [], and braces {} must be properly paired and closed."},{id:"SYN03",category:"Syntax",severity:"HIGH",title:"Unclosed quote or block comment",description:`String literals ("), character literals ('), and block comments (/* ... */) must be closed.`},{id:"SYN04",category:"Syntax",severity:"HIGH",title:"Invalid declaration",description:"Detects identifiers starting with a digit, methods missing a return type, and reserved words used as names."},{id:"SYN05",category:"Syntax",severity:"HIGH",title:"Invalid or unrecognized syntax",description:"Lines containing plain text or statements that are not valid Java syntax."},{id:"VAR01",category:"Variables",severity:"MEDIUM",title:"Unused local variable",description:"Local variables that are declared inside a method but never read afterward."},{id:"VAR02",category:"Variables",severity:"HIGH",title:"Undefined variable",description:"Lowercase identifiers used without a matching declaration, field, parameter, keyword, or class name."},{id:"VAR03",category:"Variables",severity:"HIGH",title:"Uninitialized variable",description:"Local variables declared without an initial value and read before being assigned."},{id:"VAR04",category:"Variables",severity:"LOW",title:"Unused field or parameter",description:"Private class fields or method parameters that are declared but never used."},{id:"VAR05",category:"Variables",severity:"HIGH",title:"Incorrect variable type",description:"Assigning an incompatible literal type (e.g., String to int, int to String, number to boolean)."},{id:"VAR06",category:"Variables",severity:"MEDIUM",title:"Unsafe type conversion",description:"Narrowing conversions that may lose precision (double/long to int, floating literal to int, explicit narrowing cast)."},{id:"LOG01",category:"Logic",severity:"HIGH",title:"Incorrect conditional expression",description:"Assignment (=) inside if/while, comparing Strings with ==/!=, constant conditions like if (true), or self-comparison like x == x."},{id:"LOG02",category:"Logic",severity:"MEDIUM",title:"Dead code",description:"Unreachable statements placed immediately after return, break, continue, or throw inside the same block."},{id:"LOG03",category:"Logic",severity:"MEDIUM",title:"Empty conditional branch or loop",description:"Empty if/else/while/for bodies such as if (x) {}, if (x);, or empty else blocks."},{id:"LOG04",category:"Logic",severity:"HIGH",title:"Infinite loop",description:"Loops like while (true) or for (;;) that contain no break, return, or throw statement."},{id:"LOG05",category:"Logic",severity:"HIGH",title:"Missing return statement",description:"Non-void methods whose body does not contain a return statement."},{id:"LOG06",category:"Logic",severity:"HIGH",title:"Incorrect loop condition",description:"Off-by-one loop bounds such as i <= arr.length or inverted conditions like for (int i = 0; i > 10; i++)."},{id:"LOG07",category:"Logic",severity:"HIGH",title:"Possible division by zero",description:"Division (/) or modulo (%) by literal 0 or by a variable assigned 0."},{id:"QUA01",category:"Quality",severity:"LOW",title:"Duplicate code block",description:"The same sequence of 4 or more consecutive non-blank lines appears more than once."},{id:"QUA02",category:"Quality",severity:"LOW",title:"Missing or insufficient comments",description:"Public classes or methods without a preceding comment, or overall comment ratio below threshold."},{id:"QUA03",category:"Quality",severity:"LOW",title:"Poor naming convention",description:"Classes should be PascalCase, methods/variables camelCase, constants UPPER_SNAKE_CASE, and avoid single-letter names except i, j, k."},{id:"QUA04",category:"Quality",severity:"MEDIUM",title:"Excessive nested conditions",description:"Conditional blocks nested deeper than the allowed limit (3 levels)."},{id:"QUA05",category:"Quality",severity:"MEDIUM",title:"Function too long",description:"Methods exceeding the maximum recommended length (30 lines)."},{id:"QUA06",category:"Quality",severity:"MEDIUM",title:"Too many function parameters",description:"Methods declaring more than the maximum recommended parameters (5)."}],rt=new Map(z.map(t=>[t.id,t]));function ct(t){const e=rt.get(t);if(!e)throw new Error(`Unknown rule ID: ${t}`);return e}function m(t,e,i,n,s){const o=ct(t),a=(n[e-1]??"").trim();return{ruleId:o.id,category:o.category,severity:o.severity,line:Math.max(1,e),message:i,snippet:a,suggestion:s}}const G=new Set(["abstract","assert","boolean","break","byte","case","catch","char","class","const","continue","default","do","double","else","enum","extends","final","finally","float","for","goto","if","implements","import","instanceof","int","interface","long","native","new","package","private","protected","public","return","short","static","strictfp","super","switch","synchronized","this","throw","throws","transient","try","void","volatile","while","true","false","null"]),L=new Set([...G,"var","record"]);function P(t){return t.replace(/\r\n?/g,`
+`).split(`
+`)}function w(t,e){let i=0;for(const n of t)n===e&&i++;return i}function T(t,e){for(let i=e;i<t.length;i++){const n=t[i].trim();if(n)return n}return""}function W(t,e){let i=0,n=!1;for(let s=e;s<t.length;s++){const o=w(t[s],"{"),a=w(t[s],"}");if(o>0&&(n=!0),i+=o-a,n&&i<=0)return s}return t.length-1}function E(t){return t.replace(/<.*>/,"").replace(/\[\]/g,"").trim()}function lt(t){return[...dt(t),...ut(t),...ft(t),...ht(t),...pt(t),...mt(t),...gt(t)]}function dt({cleanLines:t,rawLines:e}){const i=[],n=bt(t);for(let s=0;s<t.length;s++){const o=t[s].trim(),a=s+1,c=o.match(/^(?:else\s+)?(?:if|while)\s*\((.*)\)\s*\{?\s*;?\s*$/);if(!c)continue;const r=c[1].trim();if(/(?<![=!<>])=(?!=)/.test(r)){i.push(m("LOG01",a,"Assignment (=) used inside a conditional expression.",e,"Use the equality operator (==) for comparisons instead of assignment (=)."));continue}if(/^(?:true|false)$/.test(r)&&/^if\b|^else\s+if\b/.test(o)){i.push(m("LOG01",a,`Constant condition 'if (${r})' always evaluates the same way.`,e,"Replace the constant literal with a meaningful boolean expression."));continue}const d=r.match(/(\b[A-Za-z_]\w*\b|""|'')\s*(==|!=)\s*(\b[A-Za-z_]\w*\b|""|'')/);if(d){const l=d[1],u=d[2],g=d[3];if(l==='""'||g==='""'||n.has(l)||n.has(g)){i.push(m("LOG01",a,`Strings compared with '${u}' checks reference identity, not content.`,e,`Use .equals(...) instead of '${u}' to compare String contents.`));continue}l===g&&!/^\d+$/.test(l)&&i.push(m("LOG01",a,`Self-comparison '${l} ${u} ${g}' is always ${u==="=="?"true":"false"}.`,e,"Compare two distinct variables or values."))}}return i}function ut({cleanLines:t,rawLines:e}){const i=[],n=new Set;let s=0;for(let o=0;o<t.length;o++){const a=t[o],c=a.trim(),r=o+1;if(!c)continue;if(c.startsWith("}")){n.delete(s),s+=w(a,"{")-w(a,"}");continue}if(/^(?:case\b|default\s*:)/.test(c)){n.delete(s);continue}n.has(s)&&(i.push(m("LOG02",r,"Unreachable (dead) code after a return, break, continue, or throw statement.",e,"Remove the unreachable statement or fix the control flow above it.")),n.delete(s)),/^(?:return\b|break;|continue;|throw\b).*;$/.test(c)&&n.add(s);const d=w(a,"{")-w(a,"}");if(d<0)for(let l=s;l>s+d;l--)n.delete(l);s+=d}return i}function ft({cleanLines:t,rawLines:e}){const i=[];for(let n=0;n<t.length;n++){const s=t[n].trim(),o=n+1;if(!(!s||!/^(?:(?:else\s+)?if|else|while|for)\b/.test(s))){if(/^(?:(?:else\s+)?if|while|for)\s*\(.*\)\s*;$/.test(s)){i.push(m("LOG03",o,"Empty body caused by a trailing semicolon after the condition/loop header.",e,"Remove the stray semicolon and provide a proper { ... } block."));continue}if(/\{\s*\}\s*$/.test(s)){i.push(m("LOG03",o,"Empty conditional branch or loop block.",e,"Add the intended logic inside the block or remove the empty branch."));continue}s.endsWith("{")&&T(t,n+1)==="}"&&i.push(m("LOG03",o,"Empty conditional branch or loop block.",e,"Add logic inside the block or remove the unnecessary branch."))}}return i}function ht({cleanLines:t,rawLines:e}){const i=[];for(let n=0;n<t.length;n++){const s=t[n].trim(),o=/^while\s*\(\s*true\s*\)/.test(s),a=/^for\s*\(\s*;\s*;\s*\)/.test(s);if(!o&&!a)continue;const c=W(t,n),r=t.slice(n,c+1).join(`
+`);/\b(?:break|return|throw)\b|System\.exit\s*\(/.test(r)||i.push(m("LOG04",n+1,`Potential infinite loop ('${o?"while (true)":"for (;;)"}') with no exit statement.`,e,"Add a terminating condition, break, or return inside the loop."))}return i}function pt({cleanLines:t,rawLines:e}){const i=[];let n=0,s="";for(let o=0;o<t.length;o++){const a=t[o].trim(),c=a.match(/\b(?:class|enum|record)\s+([A-Za-z_]\w*)/);if(c&&(s=c[1]),n===1){const r=a.match(/^(?:(?:public|private|protected|static|final|synchronized)\s+)*([A-Za-z_][\w<>\[\]]*)\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*(?:throws\s+[\w,\s]+)?\{?$/);if(r){const d=r[1],l=r[2],u=["public","private","protected","static","final","synchronized","abstract"].includes(d),g=l===s,f=/\babstract\b/.test(a)||a.endsWith(";");if(!u&&!g&&!f&&d!=="void"&&!["if","for","while","switch","catch"].includes(l)){const h=W(t,o),p=t.slice(o+1,h+1).join(`
+`);/\breturn\b/.test(p)||i.push(m("LOG05",o+1,`Non-void method '${l}' (returns '${d}') is missing a return statement.`,e,`Add a return statement returning a value of type '${d}'.`))}}}n+=w(t[o],"{")-w(t[o],"}")}return i}function mt({cleanLines:t,rawLines:e}){const i=[];for(let n=0;n<t.length;n++){const s=t[n].trim(),o=n+1;if(/^for\s*\(.*<=\s*[\w.]+\.(?:length|size\(\))/.test(s)){i.push(m("LOG06",o,"Off-by-one loop condition: using <= with .length or .size() risks IndexOutOfBoundsException.",e,"Use strict < instead of <= for zero-based index loops."));continue}const a=s.match(/^for\s*\(\s*(?:int\s+)?([A-Za-z_]\w*)\s*=\s*(-?\d+)\s*;\s*\1\s*(>|<|>=|<=)\s*(-?\d+)\s*;\s*(?:\1(\+\+|--)|(\+\+|--)\1)/);if(a){const c=Number(a[2]),r=a[3],d=Number(a[4]),l=a[5]??a[6],u=l==="++"&&(r===">"||r===">=")&&c<d,g=l==="--"&&(r==="<"||r==="<=")&&c>d;(u||g)&&i.push(m("LOG06",o,`Inverted loop condition: starting at ${c} with '${r} ${d}' and '${l}' will not run as expected.`,e,"Flip the comparison operator or the increment/decrement direction."))}}return i}function gt({cleanLines:t,rawLines:e}){const i=[],n=new Set;for(let s=0;s<t.length;s++){const o=t[s].trim(),a=s+1;/^(?:public|private|protected)\b.*\(/.test(o)&&o.includes("{")&&n.clear();const c=o.match(/^(?:(?:int|double|float|long|short|byte)\s+)?([A-Za-z_]\w*)\s*=\s*0(?:\.0+)?[fFdDlL]?\s*;/);if(c){n.add(c[1]);continue}const r=o.match(/^([A-Za-z_]\w*)\s*=\s*(?!0(?:\.0+)?[fFdDlL]?\s*;)[^;]+;/);if(r&&n.delete(r[1]),/[/%]\s*0(?![.\d])/.test(o)){i.push(m("LOG07",a,"Division or modulo by literal zero.",e,"Use a non-zero divisor or guard the operation with a zero check."));continue}const d=o.match(/[/%]\s*([A-Za-z_]\w*)\b/);d&&n.has(d[1])&&i.push(m("LOG07",a,`Possible division or modulo by zero: '${d[1]}' was assigned 0.`,e,`Check that '${d[1]} != 0' before dividing.`))}return i}function bt(t){const e=new Set,i=/\bString\s+([A-Za-z_]\w*)\b/g;for(const n of t){let s;for(;(s=i.exec(n))!==null;)e.add(s[1])}return e}const H=4,j=.1,Q=3,Y=30,q=5,yt=new Set(["i","j","k"]);function vt(t){return[...wt(t),...St(t),...$t(t),...At(t),...xt(t)]}function wt({cleanLines:t,rawLines:e}){const i=[],n=[];for(let a=0;a<t.length;a++){const c=t[a].trim();!c||c==="{"||c==="}"||c.startsWith("import ")||c.startsWith("package ")||n.push({text:c,line:a+1})}const s=new Map,o=new Set;for(let a=0;a<=n.length-H;a++){const c=n.slice(a,a+H),r=c.map(l=>l.text).join(`
+`),d=c[0].line;if(s.has(r)){if(!o.has(d-1)&&!o.has(d)){const l=s.get(r);i.push(m("QUA01",d,`Duplicate block of ${H}+ lines (matches code starting at line ${l}).`,e,"Extract the repeated logic into a shared helper method."))}o.add(d)}else s.set(r,d)}return i}function St({cleanLines:t,rawLines:e,commentLines:i}){const n=[];let s=0;for(const o of e)o.trim()&&s++;if(s>=10&&i.size/s<j){const o=Math.round(i.size/s*100);n.push(m("QUA02",1,`Low comment ratio (${o}%, minimum recommended is ${Math.round(j*100)}%).`,e,"Add Javadoc comments to public APIs and brief comments explaining non-obvious logic."))}for(let o=0;o<t.length;o++){const a=t[o].trim(),c=o+1,r=/^public\s+(?:final\s+|abstract\s+)?class\s+\w+/.test(a),d=/^public\s+(?:static\s+|final\s+|abstract\s+|synchronized\s+)*[\w<>\[\]]+\s+[A-Za-z_]\w*\s*\([^)]*\)\s*(?:throws\s+[\w,\s]+)?\{?$/.test(a)&&!r;(r||d)&&(Lt(e,i,o)||n.push(m("QUA02",c,`Public ${r?"class":"method"} is missing a preceding comment or Javadoc.`,e,"Add a Javadoc comment (/** ... */) directly above this declaration.")))}return n}function $t({cleanLines:t,rawLines:e}){const i=[];let n="";for(let s=0;s<t.length;s++){const o=t[s].trim(),a=s+1;if(!o||o.startsWith("package ")||o.startsWith("import "))continue;const c=o.match(/\b(?:class|enum|interface)\s+([A-Za-z_]\w*)/);if(c){n=c[1],/^[A-Z][a-zA-Z0-9]*$/.test(n)||i.push(m("QUA03",a,`Class name '${n}' should follow PascalCase.`,e,`Rename '${n}' to start with an uppercase letter with no underscores.`));continue}const r=o.match(/\bstatic\s+final\s+[A-Za-z_][\w<>\[\]]*\s+([A-Za-z_]\w*)\s*=/);if(r){const u=r[1];/^[A-Z][A-Z0-9_]*$/.test(u)||i.push(m("QUA03",a,`Constant '${u}' should follow UPPER_SNAKE_CASE.`,e,`Rename '${u}' to uppercase letters separated by underscores.`));continue}const d=o.match(/^(?:(?:public|private|protected|static|final|abstract|synchronized)\s+)+[\w<>\[\]]+\s+([A-Za-z_]\w*)\s*\(/);if(d){const u=d[1];u!==n&&!/^[a-z][a-zA-Z0-9]*$/.test(u)&&i.push(m("QUA03",a,`Method name '${u}' should follow camelCase.`,e,`Rename '${u}' to start with a lowercase letter with no underscores.`));continue}const l=o.match(/^(?:(?:public|private|protected|static|final)\s+)*(?:int|double|float|long|short|byte|char|boolean|String)\s+([A-Za-z_]\w*)\s*[=;]/);if(l){const u=l[1];u.length===1&&!yt.has(u)?i.push(m("QUA03",a,`Single-letter variable name '${u}' is unclear (only i, j, k are allowed).`,e,`Rename '${u}' to a descriptive camelCase name.`)):u.length>1&&!/^[a-z][a-zA-Z0-9]*$/.test(u)&&i.push(m("QUA03",a,`Variable name '${u}' should follow camelCase.`,e,`Rename '${u}' to start with a lowercase letter with no underscores.`))}}return i}function At({cleanLines:t,rawLines:e}){const i=[],n=[];for(let s=0;s<t.length;s++){const o=t[s],a=o.trim(),c=/^(?:else\s+)?(?:if|for|while|switch)\b/.test(a);for(const r of o)if(r==="{"){if(n.push(c),c){const d=n.filter(Boolean).length;d>Q&&i.push(m("QUA04",s+1,`Nested condition depth is ${d} (maximum allowed is ${Q}).`,e,"Flatten the logic using guard clauses (early returns) or extract a helper method."))}}else r==="}"&&n.pop()}return i}function xt({cleanLines:t,rawLines:e}){const i=[];let n=0,s="";for(let o=0;o<t.length;o++){const a=t[o].trim(),c=a.match(/\b(?:class|enum|record)\s+([A-Za-z_]\w*)/);if(c&&(s=c[1]),n===1){const r=a.match(/^(?:(?:public|private|protected|static|final|abstract|synchronized)\s+)*[\w<>\[\]]*\s*([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?:throws\s+[\w,\s]+)?\{?$/);if(r&&!/^(?:if|for|while|switch|catch|class|interface|enum)\b/.test(a)){const d=r[1],l=r[2].trim();if(l.length>0){const u=l.split(",").length;u>q&&i.push(m("QUA06",o+1,`Method '${d}' has ${u} parameters (maximum allowed is ${q}).`,e,"Group related parameters into a parameter object or split the method."))}if(d!==s||a.includes("{")){const g=W(t,o)-o+1;g>Y&&i.push(m("QUA05",o+1,`Method '${d}' is ${g} lines long (maximum allowed is ${Y}).`,e,"Split this method into smaller, single-responsibility helper methods."))}}}n+=w(t[o],"{")-w(t[o],"}")}return i}function Lt(t,e,i){let n=i-1;for(;n>=0&&(t[n].trim()===""||t[n].trim().startsWith("@"));){if(t[n].trim()==="")return!1;n--}return n>=0&&e.has(n+1)}const kt=/\b(?:int|double|float|long|short|byte|char|boolean|String|Object|List|Map|Set|ArrayList|HashMap|HashSet)\b/,Ct=new Set(["package","import","return","throw","break","continue","assert","yield","int","double","float","long","short","byte","char","boolean","void","var","public","private","protected","static","final","abstract","synchronized","volatile","transient","native","strictfp","class","interface","enum","record","if","else","for","while","switch","case","default","do","try","catch","finally","new","super","this"]),Mt=new Set(["return","break","continue","yield"]),Et=/(?:[+\-*/%&|^=<>(\[.,:]|\b(?:extends|implements|throws|permits|return|throw|new))$/,It=/[(\[]$/,zt=/^(?:[.+\-*/%&|^=<>?)\],:]|\b(?:extends|implements|throws|permits)\b)/;function Dt(t){const e=t.lexicalIssues,i=Rt(t),n=Nt(t),s=_t(t),o=[...e,...i,...n,...s],a=Ot(t,o);return[...o,...a]}function Nt({cleanLines:t,rawLines:e}){const i=[];for(let n=0;n<t.length;n++){const s=t[n].trim();if(!s||/[{};:,]$/.test(s)||s.startsWith("@")||/^(?:if|else|for|while|switch|try|catch|finally|do|class|interface|enum|record)\b/.test(s)||/\b(?:class|interface|enum)\s+\w+/.test(s)||/^(?:public|private|protected|static|final|abstract|synchronized|\s)+\s*[\w<>\[\],]+\s+\w+\s*\([^;]*\)\s*(?:throws\s+[\w,\s]+)?$/.test(s)||/[+\-*/%&|^=<>!(?.]$/.test(s))continue;const o=T(t,n+1);if(o&&/^([.{+\-*/%&|^=<>?)])/.test(o)||Vt(s)!==0)continue;(/^(?:package|import|return|throw|break|continue)\b/.test(s)||/^(?:final\s+)?(?:int|double|float|long|short|byte|char|boolean|String)\s+\w+/.test(s)||/^(?:final\s+)?[A-Z]\w*(?:<[^>]+>)?(?:\[\])*\s+\w+(?:\s*(?:=|,|$))/.test(s)||/^\w+(?:\.\w+)*\s*(?:=|\+=|-=|\*=|\/=|%=|\+\+|--)/.test(s)||/^(?:System\.out|[\w.]+)\s*\(.*\)$/.test(s)||/^new\s+[A-Z]\w*/.test(s))&&i.push(m("SYN01",n+1,"Statement appears to be missing a semicolon.",e,"Add a semicolon (;) at the end of the statement."))}return i}function Rt({cleanLines:t,rawLines:e}){const i=[],n=[],s={")":"(","]":"[","}":"{"},o={"(":")","[":"]","{":"}"};for(let a=0;a<t.length;a++){const c=t[a],r=a+1;for(const d of c)if(d==="("||d==="["||d==="{")n.push({char:d,line:r});else if(d===")"||d==="]"||d==="}"){const l=s[d];if(n.length>0&&n[n.length-1].char===l)n.pop();else{const u=Ht(n,l);if(u!==-1){const g=n.splice(u+1);for(const f of g)i.push(m("SYN02",f.line,`Unclosed '${f.char}' delimiter.`,e,`Add the matching closing '${o[f.char]}'.`));n.pop()}else i.push(m("SYN02",r,`Unexpected closing '${d}' with no matching '${l}'.`,e,`Remove the extra '${d}' or add the matching '${l}'.`))}}}for(const a of n)i.push(m("SYN02",a.line,`Unclosed '${a.char}' delimiter.`,e,`Add the matching closing '${o[a.char]}'.`));return i}function _t({cleanLines:t,rawLines:e}){const i=[];let n="";for(let s=0;s<t.length;s++){const o=t[s].trim(),a=s+1;if(!o)continue;const c=o.match(/\b(?:class|enum|record)\s+([A-Za-z_]\w*)/);if(c){n=c[1];continue}const r=o.match(/(?:^|[\s,(])(?:int|double|float|long|short|byte|char|boolean|String|[A-Z]\w*)\s+(\d+[A-Za-z_]\w*)\s*[=;,)]/);if(r){i.push(m("SYN04",a,`Invalid identifier '${r[1]}' starts with a digit.`,e,"Rename the identifier so it starts with a letter or underscore."));continue}const d=o.match(/^(?:(?:public|private|protected|static|final)\s+)*(?:int|double|float|long|short|byte|char|boolean|String)\s+([a-z]+)\s*[=;]/);if(d&&G.has(d[1])){i.push(m("SYN04",a,`Reserved Java keyword '${d[1]}' cannot be used as a variable name.`,e,"Choose a non-reserved identifier name."));continue}const l=o.match(/^(?:public|private|protected)(?:\s+(?:static|final|abstract|synchronized))*\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?:throws\s+[\w,\s]+)?\{?$/);if(l){const u=l[1];!(u===n||n===""&&/^[A-Z]/.test(u))&&!G.has(u)&&!kt.test(u)&&i.push(m("SYN04",a,`Method '${u}' appears to be missing a return type.`,e,`Specify a return type (such as void, int, or String) before '${u}'.`))}}return i}function Ot(t,e){const{cleanLines:i,rawLines:n}=t,s=[],o=new Set(e.map(h=>h.line));let a=0,c=0,r=0;const d=new Set,l=new Set;let u=!1,g=!1,f="";for(let h=0;h<i.length;h++){const p=i[h],b=p.trim(),v=h+1,$=a>0,x=c>0,C=d.has(r),V=l.has(r),A=T(i,h+1);if(b&&!o.has(v)){const D=Tt(b),N=f.endsWith("?")&&(b.includes(":")||A.startsWith(":"))||b.endsWith("?")&&A!==""&&(A.includes(":")||T(i,h+2).startsWith(":")),M=$||x||C||V||N||f!==""&&Et.test(f)||A!==""&&(It.test(b)||zt.test(A));if(D||!M&&!Ut(b)){const at=Bt(n[h]??b);s.push(m("SYN05",v,`Line is not valid Java code ('${at}').`,n,"Replace this with valid Java syntax (e.g., a class, method, or statement ending with ';')."))}}if(b){/\benum\s+[A-Za-z_]\w*/.test(b)&&!b.includes("{")&&(u=!0),/=\s*(?:new\s+[\w.<>\[\]]+\s*)?$/.test(b)&&!b.includes("{")&&(g=!0);const D=w(p,"{"),N=w(p,"}");D>0&&((u||/\benum\s+[A-Za-z_]\w*/.test(b)&&b.includes("{"))&&(d.add(r+1),u=!1),(g||/=\s*(?:new\s+[\w.<>\[\]]+\s*)?\{/.test(b))&&(l.add(r+1),g=!1)),a=Math.max(0,a+w(p,"(")-w(p,")")),c=Math.max(0,c+w(p,"[")-w(p,"]"));for(let M=0;M<N;M++)d.delete(r-M),l.delete(r-M);r=Math.max(0,r+D-N),f=b}}return s}function Tt(t){if(!t.endsWith(";"))return!1;const e=t.slice(0,-1).trim();if(!e)return!1;if(/^[A-Za-z_]\w*$/.test(e))return!Mt.has(e);if(/^[a-z_]\w*(?:\s+[a-z_]\w*)+$/.test(e)){const i=e.split(/\s+/)[0];return!Ct.has(i)}return!!/^[A-Z]\w*(?:\s+[a-z_]\w*){2,}$/.test(e)}function Ut(t){return!!(/^[{}()\[\],;:]+$/.test(t)||/[{};:,]$/.test(t)||t.startsWith("@")||/^(?:package|import|case|default)\b/.test(t)||/^(?:if|while|for|switch|catch|synchronized)\s*\(/.test(t)||/^(?:else|do|try|finally)$/.test(t)||/^else\s+(?:if\s*\(|do\b|try\b)/.test(t)||/^(?:(?:public|private|protected|static|final|abstract|sealed|non-sealed)\s+)*(?:class|interface|enum|record)\s+[A-Z_]\w*(?:\s|<|$)/.test(t)||/^(?:(?:public|private|protected|static|final|abstract|sealed|non-sealed)\s+)+(?:class|interface|enum|record)\s+[A-Za-z_]\w*/.test(t)||/\b(?:class|interface|enum|record)\s+[A-Za-z_]\w*\s+(?:extends|implements|permits)\b/.test(t)||/^(?:(?:public|private|protected|static|final|abstract|synchronized|native|default)\s+)*(?:[\w<>\[\],.]+\s+)?[A-Za-z_]\w*\s*\([^;]*\)\s*(?:throws\s+[\w.,\s]+)?$/.test(t))}function Bt(t){const e=t.trim();return e.length>40?`${e.slice(0,37)}...`:e}function Vt(t){let e=0;for(const i of t)i==="("||i==="["?e++:(i===")"||i==="]")&&e--;return e}function Ht(t,e){for(let i=t.length-1;i>=0;i--)if(t[i].char===e)return i;return-1}const R=new Set(["byte","short","int"]),J=new Set(["byte","short","int","long"]),K=new Set(["float","double"]),O=new Set(["byte","short","int","long","float","double"]);function U(t,e,i,n,s,o,a,c){const r=i.match(/\(\s*(int|short|byte|float)\s*\)\s*([A-Za-z_]\w*|\d+\.\d+[fFdD]?|\d+[lL])/);if(r){const l=r[1],u=r[2],g=a.get(u)??o.get(u),f=R.has(l)&&(/\./.test(u)||/[lL]$/.test(u))||l==="float"&&/\.\d+[dD]?$/.test(u),h=g!==void 0&&(R.has(l)&&(K.has(g.type)||g.type==="long")||l==="float"&&g.type==="double");if(f||h){c.push(m("VAR06",n,`Explicit narrowing cast '(${l}) ${u}' may lose precision or overflow.`,s,`Use a wider target type or verify that '${u}' fits in '${l}'.`));return}}if(O.has(e)&&(/^""$/.test(i)||/^(?:true|false)$/.test(i))){c.push(m("VAR05",n,`Incompatible assignment: cannot assign ${i==='""'?"String":"boolean"} literal to '${e} ${t}'.`,s,`Assign a numeric value compatible with '${e}' or change the variable type.`));return}if(e==="String"&&(/^-?\d+(?:\.\d+)?[fFdDlL]?$/.test(i)||/^(?:true|false)$/.test(i)||/^''$/.test(i))){c.push(m("VAR05",n,`Incompatible assignment: cannot assign non-String literal to 'String ${t}'.`,s,"Wrap the value in double quotes or use String.valueOf(...)."));return}if(e==="boolean"&&(/^-?\d+(?:\.\d+)?[fFdDlL]?$/.test(i)||/^""$/.test(i)||/^''$/.test(i))){c.push(m("VAR05",n,`Incompatible assignment: cannot assign non-boolean literal to 'boolean ${t}'.`,s,"Assign true, false, or a boolean expression."));return}if(e==="char"&&(/^""$/.test(i)||/^(?:true|false)$/.test(i)||/^-?\d+\.\d+/.test(i))){c.push(m("VAR05",n,`Incompatible assignment: cannot assign this literal to 'char ${t}'.`,s,"Use a single-quoted character literal such as 'a'."));return}if(J.has(e)&&/^-?\d+\.\d+[fFdD]?$/.test(i)){c.push(m("VAR06",n,`Unsafe conversion: floating-point literal assigned to '${e} ${t}'.`,s,`Change '${t}' to double/float or use an integer literal.`));return}if(R.has(e)&&/^-?\d+[lL]$/.test(i)){c.push(m("VAR06",n,`Unsafe conversion: long literal assigned to '${e} ${t}'.`,s,`Change '${t}' to long or remove the L suffix.`));return}const d=i.match(/^([A-Za-z_]\w*)$/);if(d){const l=a.get(d[1])??o.get(d[1]);l&&(O.has(e)&&(l.type==="String"||l.type==="boolean")||e==="String"&&(O.has(l.type)||l.type==="boolean")||e==="boolean"&&l.type!=="boolean"?c.push(m("VAR05",n,`Incompatible assignment: '${l.type}' variable '${l.name}' assigned to '${e} ${t}'.`,s,"Ensure both sides have compatible types.")):(J.has(e)&&K.has(l.type)||R.has(e)&&l.type==="long"||e==="float"&&l.type==="double")&&c.push(m("VAR06",n,`Unsafe conversion: '${l.type}' variable '${l.name}' assigned to narrower '${e} ${t}'.`,s,`Use '${l.type}' for '${t}' or explicitly convert after range checks.`)))}}function Zt(t){const{cleanLines:e,rawLines:i}=t,n=[],s=new Map,o=new Set;Gt(e,s,o);let a=0,c=!1,r=0,d="",l=new Map,u=new Map,g=new Set,f=[];for(let h=0;h<e.length;h++){const p=e[h],b=p.trim(),v=h+1;if(!b||b.startsWith("package ")||b.startsWith("import ")||b.startsWith("@")){a+=w(p,"{")-w(p,"}");continue}if(a===1&&!b.includes("(")){const $=b.match(/^(?:(?:public|private|protected)\s+)?(?:static\s+)?(?:final\s+)?([A-Za-z_][\w<>\[\]]*)\s+([A-Za-z_]\w*)\s*(?:=\s*(.+?))?;/);if($&&s.has($[2])){const x=s.get($[2]);x.line=v,$[3]&&U($[2],x.type,$[3].trim(),v,i,s,new Map,n),a+=w(p,"{")-w(p,"}");continue}}if(a===1&&Pt(b)){const $=b.match(/([A-Za-z_]\w*)\s*\(([^)]*)\)/);if($&&(d=$[1],f=Wt($[2],v),w(p,"{")>0)){c=!0,r=a+1,l=new Map,u=new Map,g=new Set;for(const C of f)u.set(C.name,C);f=[]}a+=w(p,"{")-w(p,"}");continue}if(!c&&f.length>0&&b.startsWith("{")){c=!0,r=a+1,l=new Map,u=new Map,g=new Set;for(const $ of f)u.set($.name,$);f=[]}if(c){const $=jt(b,v,i,l,u,s,n);Qt(b,v,i,l,u,s,n),Yt(b,v,i,$,l,u,s,o,g,n),qt(b,l,u,s)}a+=w(p,"{")-w(p,"}"),c&&a<r&&(Ft(d,l,u,i,n),c=!1,d="",l=new Map,u=new Map)}for(const h of s.values())h.isPrivate&&!h.used&&h.line>0&&n.push(m("VAR04",h.line,`Private field '${h.name}' is declared but never used.`,i,`Use '${h.name}' inside the class or remove the field.`));return n}function Gt(t,e,i){let n=0;for(const s of t){const o=s.trim();if(o&&n===1){const a=o.match(/^(?:(?:public|private|protected|static|final|abstract|synchronized)\s+)*[\w<>\[\]]+\s+([a-zA-Z_]\w*)\s*\(/);if(a&&!L.has(a[1]))i.add(a[1]);else{const c=o.match(/^(?:(public|private|protected)\s+)?(?:static\s+)?(?:final\s+)?([A-Za-z_][\w<>\[\]]*)\s+([A-Za-z_]\w*)\s*(?:=[^;]*)?;/);if(c&&!L.has(c[3])&&!o.startsWith("return ")){const r={name:c[3],type:E(c[2]),line:0,initialized:o.includes("="),used:!1,kind:"field",isPrivate:c[1]==="private"};e.set(r.name,r)}}}n+=w(s,"{")-w(s,"}")}}function Ft(t,e,i,n,s){for(const o of e.values())o.used||s.push(m("VAR01",o.line,`Local variable '${o.name}' is declared but never used.`,n,`Use '${o.name}' or remove the unused declaration.`));for(const o of i.values()){const a=t==="main"&&o.name==="args";!o.used&&!a&&s.push(m("VAR04",o.line,`Parameter '${o.name}' is declared but never used.`,n,`Use parameter '${o.name}' or remove it from the method signature.`))}}function Pt(t){return/^(?:if|for|while|switch|catch|class|interface|enum)\b/.test(t)||t.endsWith(";")?!1:/^(?:(?:public|private|protected|static|final|abstract|synchronized)\s+)*[\w<>\[\]]*\s*[A-Za-z_]\w*\s*\([^)]*\)\s*(?:throws\s+[\w,\s]+)?\{?$/.test(t)}function Wt(t,e){const i=[],n=t.trim();if(!n)return i;for(const s of n.split(",")){const a=s.replace(/\bfinal\b/g,"").trim().match(/^([A-Za-z_][\w<>\[\].]*)\s+([A-Za-z_]\w*)$/);a&&!L.has(a[2])&&i.push({name:a[2],type:E(a[1]),line:e,initialized:!0,used:!1,kind:"param"})}return i}function jt(t,e,i,n,s,o,a){const c=new Set;if(/^(?:return|throw|new|case)\b/.test(t))return c;const r=t.match(/\bcatch\s*\(\s*[\w.|]+\s+([A-Za-z_]\w*)\s*\)/);if(r)return n.set(r[1],{name:r[1],type:"Exception",line:e,initialized:!0,used:!0,kind:"local"}),c.add(r[1]),c;const d=t.match(/^for\s*\(\s*(?:final\s+)?([A-Za-z_][\w<>\[\]]*)\s+([A-Za-z_]\w*)\s*:/);if(d&&!L.has(d[2]))return n.set(d[2],{name:d[2],type:E(d[1]),line:e,initialized:!0,used:!1,kind:"local"}),c.add(d[2]),c;const l=t.match(/^for\s*\(\s*([A-Za-z_][\w<>\[\]]*)\s+([A-Za-z_]\w*)\s*=\s*([^;]+)/);if(l&&!L.has(l[2])){const f=E(l[1]);return n.set(l[2],{name:l[2],type:f,line:e,initialized:!0,used:!1,kind:"local"}),c.add(l[2]),U(l[2],f,l[3].trim(),e,i,o,F(n,s),a),c}const u=t.match(/^(?:final\s+)?([A-Za-z_][\w<>\[\]]*)\s+([A-Za-z_]\w*)\s*(?:=\s*(.+))?;?$/);if(u){const f=E(u[1]),h=u[2],p=u[3]?.trim().replace(/;$/,"");if(!L.has(h)&&(O.has(f)||["boolean","char","String","var"].includes(f)||/^[A-Z]/.test(f)))return n.set(h,{name:h,type:f,line:e,initialized:p!==void 0,used:!1,kind:"local"}),c.add(h),p!==void 0&&U(h,f,p,e,i,o,F(n,s),a),c}const g=t.match(/^(?:final\s+)?(int|double|float|long|short|byte|char|boolean|String)\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+);$/);if(g){const f=E(g[1]);for(const h of g[2].split(",")){const p=h.trim();L.has(p)||(n.set(p,{name:p,type:f,line:e,initialized:!1,used:!1,kind:"local"}),c.add(p))}}return c}function Qt(t,e,i,n,s,o,a){const c=t.match(/^([A-Za-z_]\w*)\s*=\s*([^=].*?);$/);if(!c)return;const r=c[1],d=c[2].trim(),l=n.get(r)??s.get(r)??o.get(r);l&&U(r,l.type,d,e,i,o,F(n,s),a)}function Yt(t,e,i,n,s,o,a,c,r,d){const l=t.match(/^(?:this\.)?([A-Za-z_]\w*)\s*=(?!=)\s*(.*)$/),u=t.match(/^(?:final\s+)?[A-Za-z_][\w<>\[\]]*\s+([A-Za-z_]\w*)\s*=(?!=)\s*(.*)$/);let g=t,f="";if(u&&n.has(u[1]))g=u[2];else if(l)f=l[1],g=l[2];else if(n.size>0&&!t.startsWith("for"))return;const h=g.replace(/\(\s*(?:byte|short|int|long|float|double|char|boolean)\s*\)/g," "),p=/\b([A-Za-z_]\w*)\b/g;let b;for(;(b=p.exec(h))!==null;){const v=b[1],$=b.index,x=$+v.length;if(L.has(v))continue;const C=$>0?h[$-1]:"",V=x<h.length?h[x]:"";if(C==="."||V==="("||/^\s*\(/.test(h.slice(x))||c.has(v))continue;const A=s.get(v)??o.get(v)??a.get(v);A?(A.kind==="local"&&!A.initialized&&!A.reportedUninit&&!n.has(v)&&(A.reportedUninit=!0,d.push(m("VAR03",e,`Variable '${v}' may be used before it is initialized.`,i,`Initialize '${v}' with a default value when declaring it.`))),A.used=!0):!/^[A-Z]/.test(v)&&!n.has(v)&&!r.has(v)&&(r.add(v),d.push(m("VAR02",e,`Variable '${v}' is used without being declared.`,i,`Declare '${v}' before using it or fix a typo in its name.`)))}if(f&&!L.has(f)&&!/^[A-Z]/.test(f)){const v=s.get(f)??o.get(f)??a.get(f);!v&&!n.has(f)&&!r.has(f)?(r.add(f),d.push(m("VAR02",e,`Variable '${f}' is assigned without being declared.`,i,`Declare '${f}' with a type before assigning to it.`))):v&&v.kind==="field"&&(v.used=!0)}}function qt(t,e,i,n){const s=t.match(/^(?:this\.)?([A-Za-z_]\w*)\s*(?:=|\+=|-=|\*=|\/=|%=)/);if(!s)return;const o=e.get(s[1])??i.get(s[1])??n.get(s[1]);o&&(o.initialized=!0)}function F(t,e){return new Map([...e,...t])}const Jt=[{id:"Syntax",check:Dt},{id:"Variables",check:Zt},{id:"Logic",check:lt},{id:"Quality",check:vt}],I=["Syntax","Variables","Logic","Quality"],Kt=["HIGH","MEDIUM","LOW"],B={Syntax:"Syntax & Compilation",Variables:"Variable & Data Handling",Logic:"Logic & Programming",Quality:"Code Quality & Maintainability"},Xt={HIGH:5,MEDIUM:3,LOW:1},_={HIGH:0,MEDIUM:1,LOW:2};function et(t){return t>=85?{label:"Excellent",color:"#16a34a",level:"good"}:t>=70?{label:"Good",color:"#16a34a",level:"good"}:t>=50?{label:"Fair",color:"#d97706",level:"fair"}:{label:"Needs Work",color:"#dc2626",level:"poor"}}function te(t){return[...t].sort((e,i)=>e.line!==i.line?e.line-i.line:_[e.severity]!==_[i.severity]?_[e.severity]-_[i.severity]:e.ruleId.localeCompare(i.ruleId))}function nt(t){return I.map(e=>({key:e,label:B[e],items:t.filter(i=>i.category===e)})).filter(e=>e.items.length>0)}function ee(t){const e={HIGH:"High Severity (-5 pts each)",MEDIUM:"Medium Severity (-3 pts each)",LOW:"Low Severity (-1 pt each)"};return Kt.map(i=>({key:i,label:e[i],items:t.filter(n=>n.severity===i)})).filter(i=>i.items.length>0)}function ne(t){const e=P(t),i=[],n=new Set,s=[];let o=!1,a=0;for(let c=0;c<e.length;c++){const r=c+1,d=e[c];let l="",u=0;for(o&&n.add(r);u<d.length;){const g=d[u],f=d[u+1];if(o){g==="*"&&f==="/"?(o=!1,u+=2):u++;continue}if(g==="/"&&f==="/"){n.add(r);break}if(g==="/"&&f==="*"){o=!0,a=r,n.add(r),u+=2;continue}if(g==='"'){const h=X(d,u,'"');if(h===-1){s.push(m("SYN03",r,"Unclosed string literal.",e,'Add the missing closing double quote (") on this line.')),l+='""';break}l+='""',u=h+1;continue}if(g==="'"){const h=X(d,u,"'");if(h===-1){s.push(m("SYN03",r,"Unclosed character literal.",e,"Add the missing closing single quote (') on this line.")),l+="''";break}l+="''",u=h+1;continue}l+=g,u++}i.push(l)}return o&&s.push(m("SYN03",a,"Unterminated block comment starting here.",e,'Close the block comment with "*/".')),{rawLines:e,cleanLines:i,commentLines:n,lexicalIssues:s}}function X(t,e,i){let n=e+1;for(;n<t.length;){if(t[n]==="\\"){n+=2;continue}if(t[n]===i)return n;n++}return-1}function ie(t,e="Untitled.java"){const i=typeof e=="string"&&e.trim()?e.trim():"Untitled.java",n=new Date().toISOString();if(typeof t!="string"||t.trim().length===0)return Z(i,n,0,[]);try{const s=ne(t),o=Jt.flatMap(l=>l.check(s)),a=te(o),c=s.cleanLines.filter(l=>l.trim().length>0).length,r=new Set(a.filter(l=>l.ruleId==="SYN05").map(l=>l.line)),d=c>0&&r.size>=c;return Z(i,n,s.rawLines.length,a,d)}catch{return Z(i,n,0,[],!1)}}function Z(t,e,i,n,s=!1){const o={Syntax:0,Variables:0,Logic:0,Quality:0},a={HIGH:0,MEDIUM:0,LOW:0};let c=0;for(const r of n)o[r.category]++,a[r.severity]++,c+=Xt[r.severity];return{fileName:t,timestamp:e,totalLines:i,summary:{totalDefects:n.length,byCategory:o,bySeverity:a,qualityScore:s?0:Math.max(0,100-c)},defects:n}}const k={SyntaxBugs:`/**
+ * Sample demonstrating Syntax and Compilation defects (SYN01-SYN04).
+ */
+public class SyntaxBugs {
+    // SYN04: invalid identifier starting with a digit
+    private int 2count = 0;
+
+    // SYN04: reserved Java keyword used as variable name
+    private int class = 10;
+
+    // SYN04: method missing a return type
+    public computeTotal(int price, int qty) {
+        int total = price * qty
+        System.out.println(total) // SYN01: missing semicolons
+    }
+
+    /**
+     * Checks quotes, delimiters, and block comments.
+     */
+    public void brokenTokens() {
+        String message = "Hello world;
+        char letter = 'a;
+        int[] values = new int[3;
+        if (values[0] == 0) {
+            System.out.println(message);
+        /* unterminated block comment
+    }
+}
+`,VariableBugs:`/**
+ * Sample demonstrating Variable and Data Handling defects (VAR01-VAR06).
+ */
+public class VariableBugs {
+    // VAR04: unused private field
+    private int unusedField = 99;
+
+    /**
+     * Demonstrates unused, undefined, uninitialized, mistyped, and narrowed variables.
+     */
+    public int checkAll(int usedParam, int unusedParam) {
+        // VAR01: unused local variable
+        int tempValue = 42;
+
+        // VAR03: uninitialized variable used before assignment
+        int total;
+        int doubled = total * 2;
+
+        // VAR02: undefined variable
+        int result = doubled + missingValue + usedParam;
+
+        // VAR05: incorrect variable types
+        int badInt = "hello";
+        String badStr = 123;
+        boolean badBool = 1;
+
+        // VAR06: unsafe type conversions
+        int truncated = 3.5;
+        double ratio = 9.75;
+        int fromDouble = ratio;
+        int casted = (int) ratio;
+
+        return result + badInt + badStr.length() + (badBool ? 1 : 0) + truncated + fromDouble + casted;
+    }
+}
+`,LogicBugs:`/**
+ * Sample demonstrating Logic and Programming defects (LOG01-LOG07).
+ */
+public class LogicBugs {
+    /**
+     * Checks flawed conditions, dead code, empty branches, and division by zero.
+     */
+    public int checkConditions(int value, String name, int[] items) {
+        // LOG01: assignment inside if
+        if (value = 5) {
+            value++;
+        }
+
+        // LOG01: String compared with ==
+        if (name == "admin") {
+            value++;
+        }
+
+        // LOG01: constant condition
+        if (true) {
+            value++;
+        }
+
+        // LOG01: self-comparison
+        if (value == value) {
+            value++;
+        }
+
+        // LOG03: empty conditional branch and trailing semicolon
+        if (value > 10) {}
+        if (value < 0);
+
+        // LOG06: off-by-one and inverted loop conditions
+        for (int i = 0; i <= items.length; i++) {
+            value += items[i];
+        }
+        for (int i = 0; i > 10; i++) {
+            value++;
+        }
+
+        // LOG07: division by zero (literal and variable assigned 0)
+        int divisor = 0;
+        int safeA = value / 0;
+        int safeB = value % divisor;
+
+        // LOG02: dead code after return
+        return value + safeA + safeB;
+        System.out.println("Unreachable");
+    }
+
+    /**
+     * Demonstrates an infinite loop with no exit statement.
+     */
+    public void spinForever() {
+        // LOG04: infinite loop
+        while (true) {
+            System.out.println("Still running");
+        }
+    }
+
+    /**
+     * Demonstrates a non-void method missing a return statement.
+     */
+    public int forgotReturn(int number) {
+        int doubled = number * 2;
+        System.out.println(doubled);
+    }
+}
+`,QualityBugs:`public class bad_class_name {
+    private static final int maxSize = 100;
+
+    public int Bad_Method_Name(int a, int b, int c, int d, int e, int f) {
+        int x = a + b + c + d + e + f;
+        int my_bad_var = x + maxSize;
+        if (x > 0) {
+            if (my_bad_var > 0) {
+                if (a > 0) {
+                    if (b > 0) {
+                        System.out.println("Deep nesting");
+                    }
+                }
+            }
+        }
+        int stepOne = x + 1;
+        int stepTwo = stepOne + 2;
+        int stepThree = stepTwo + 3;
+        int stepFour = stepThree + 4;
+        int checkOne = stepFour + 1;
+        int checkTwo = checkOne + 2;
+        int checkThree = checkTwo + 3;
+        int checkFour = checkThree + 4;
+        int alpha = checkFour + 1;
+        int beta = alpha + 2;
+        int gamma = beta + 3;
+        int delta = gamma + 4;
+        int epsilon = delta + 5;
+        int zeta = epsilon + 6;
+        int eta = zeta + 7;
+        int theta = eta + 8;
+        int iota = theta + 9;
+        return iota;
+    }
+
+    public int duplicateDemo(int x) {
+        int stepOne = x + 1;
+        int stepTwo = stepOne + 2;
+        int stepThree = stepTwo + 3;
+        int stepFour = stepThree + 4;
+        return stepFour;
+    }
+}
+`,Clean:`/**
+ * Well-structured, cleanly documented sample class.
+ * Should produce zero defects from the analyzer.
+ */
+public class Clean {
+    /** Maximum allowed discount percentage. */
+    private static final int MAX_DISCOUNT_PERCENT = 50;
+
+    /** Default tax rate applied to orders. */
+    private double taxRate = 0.15;
+
+    /**
+     * Computes the final order total after discount and tax.
+     */
+    public double calculateTotal(double subtotal, int discountPercent) {
+        int clampedDiscount = discountPercent;
+        if (clampedDiscount > MAX_DISCOUNT_PERCENT) {
+            clampedDiscount = MAX_DISCOUNT_PERCENT;
+        }
+        if (clampedDiscount < 0) {
+            clampedDiscount = 0;
+        }
+        double discounted = subtotal - (subtotal * clampedDiscount / 100.0);
+        return discounted + (discounted * taxRate);
+    }
+
+    /**
+     * Sums all elements in the given integer array.
+     */
+    public int sumArray(int[] numbers) {
+        int total = 0;
+        for (int i = 0; i < numbers.length; i++) {
+            total += numbers[i];
+        }
+        return total;
+    }
+
+    /**
+     * Checks whether the provided role name matches administrator.
+     */
+    public boolean isAdmin(String role) {
+        return role != null && role.equals("admin");
+    }
+
+    /**
+     * Program entry point demonstrating clean usage.
+     */
+    public static void main(String[] args) {
+        Clean clean = new Clean();
+        int[] scores = {10, 20, 30};
+        double total = clean.calculateTotal(100.0, 10);
+        int sum = clean.sumArray(scores);
+        boolean admin = clean.isAdmin("user");
+        System.out.println(total + sum + (admin ? 1 : 0));
+    }
+}
+`,Mixed:`public class mixed_demo {
+    private static final int badConst = 10;
+    private int unusedPrivate = 5;
+    private int 9badName = 1;
+    private int return = 2;
+
+    public missingReturnType(int alpha) {
+        int brokenSemi = alpha + 1
+        System.out.println(brokenSemi);
+    }
+
+    public int Terrible_Method(int p1, int p2, int p3, int p4, int p5, int unusedParam) {
+        int q = p1 + p2 + p3 + p4 + p5;
+        int unusedLocal = 77;
+        int uninitVar;
+        int calc = uninitVar + unknownVar + q + badConst;
+        int wrongInt = "text";
+        String wrongStr = 42;
+        boolean wrongBool = 0;
+        int narrowLit = 4.7;
+        double dblVal = 8.2;
+        int narrowCast = (int) dblVal;
+        if (calc = 10) {
+            calc++;
+        }
+        String label = "ok";
+        if (label == "ok") {
+            calc++;
+        }
+        if (true) {
+            calc++;
+        }
+        if (calc == calc) {
+            calc++;
+        }
+        if (calc > 0) {}
+        if (calc > 1) {
+            if (calc > 2) {
+                if (calc > 3) {
+                    if (calc > 4) {
+                        System.out.println("Nested too deep");
+                    }
+                }
+            }
+        }
+        int dupA = calc + 1;
+        int dupB = dupA + 2;
+        int dupC = dupB + 3;
+        int dupD = dupC + 4;
+        int[] arr = new int[3];
+        for (int i = 0; i <= arr.length; i++) {
+            arr[0] = dupD;
+        }
+        int zero = 0;
+        int boom = dupD / 0;
+        int boomTwo = dupD % zero;
+        String unclosed = "oops;
+        return boom + boomTwo + wrongInt + wrongStr.length() + (wrongBool ? 1 : 0) + narrowLit + narrowCast + arr[0];
+        System.out.println("Dead line");
+    }
+
+    public int duplicateHelper(int calc) {
+        int dupA = calc + 1;
+        int dupB = dupA + 2;
+        int dupC = dupB + 3;
+        int dupD = dupC + 4;
+        System.out.println(dupD);
+    }
+
+    public void infiniteRunner() {
+        while (true) {
+            System.out.println("Forever");
+        }
+        if (1 == 2) {
+            System.out.println("Never");
+        /* unclosed block comment
+    }
+}
+`},se=[{id:"SyntaxBugs",label:"SyntaxBugs.java",fileName:"SyntaxBugs.java",description:"SYN01–SYN04",code:k.SyntaxBugs},{id:"VariableBugs",label:"VariableBugs.java",fileName:"VariableBugs.java",description:"VAR01–VAR06",code:k.VariableBugs},{id:"LogicBugs",label:"LogicBugs.java",fileName:"LogicBugs.java",description:"LOG01–LOG07",code:k.LogicBugs},{id:"QualityBugs",label:"QualityBugs.java",fileName:"QualityBugs.java",description:"QUA01–QUA06",code:k.QualityBugs},{id:"Clean",label:"Clean.java",fileName:"Clean.java",description:"0 defects",code:k.Clean},{id:"Mixed",label:"Mixed.java (25+ defects)",fileName:"Mixed.java",description:"All categories",code:k.Mixed}];function y(t){const e=document.getElementById(t);if(!e)throw new Error(`Missing required DOM element: #${t}`);return e}function S(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function oe(t,e){let i;return(...n)=>{window.clearTimeout(i),i=window.setTimeout(()=>t(...n),e)}}function it(t,e,i){const n=new Blob([t],{type:i}),s=URL.createObjectURL(n),o=document.createElement("a");o.href=s,o.download=e,document.body.appendChild(o),o.click(),document.body.removeChild(o),URL.revokeObjectURL(s)}function ae(t,e,i,n){const s=P(e),o=new Map,a={HIGH:3,MEDIUM:2,LOW:1};for(const r of i){const d=o.get(r.line);(!d||a[r.severity]>a[d])&&o.set(r.line,r.severity)}t.codeView.innerHTML="";const c=document.createDocumentFragment();s.forEach((r,d)=>{const l=d+1,u=document.createElement("div");u.className="code-line",u.dataset.line=String(l);const g=o.get(l);g&&u.classList.add(`has-${g.toLowerCase()}`),n===l&&u.classList.add("highlighted");const f=document.createElement("span");f.className="ln",f.textContent=String(l);const h=document.createElement("span");h.textContent=r||" ",u.appendChild(f),u.appendChild(h),c.appendChild(u)}),t.codeView.appendChild(c),t.selectedLineLabel.textContent="Click a defect row to highlight its line"}function re(t,e,i){t.codeView.querySelectorAll(".code-line.highlighted").forEach(s=>s.classList.remove("highlighted"));const n=t.codeView.querySelector(`.code-line[data-line="${e}"]`);n&&(n.classList.add("highlighted"),n.scrollIntoView({behavior:"smooth",block:"center"}),t.selectedLineLabel.textContent=`Line ${e} (${i})`)}function ce(t,e){return`${t.ruleId}:${t.line}:${e}`}function le(t,e,i,n,s,o){t.defectsContainer.innerHTML="";const a=e.length;if(t.filteredCount.textContent=a===0?"":`(showing ${i.length} of ${a})`,i.length===0){t.emptyDefects.classList.remove("hidden"),t.emptyDefects.textContent=a===0?"No defects detected! Clean code.":"No defects match the current filters.";return}if(t.emptyDefects.classList.add("hidden"),n==="table"){t.defectsContainer.appendChild(tt(i,s,o,"all"));return}const c=n==="category"?nt(i):ee(i),r=document.createElement("div");r.className="defect-groups";for(const d of c){const l=document.createElement("details");l.className="defect-group",l.open=!0;const u=document.createElement("summary");u.className="defect-group-header";const g=n==="severity"?`badge ${d.key.toLowerCase()}`:"group-pill";u.innerHTML=`
+      <span class="group-title">${S(d.label)}</span>
+      <span class="${g}">${d.items.length} ${d.items.length===1?"issue":"issues"}</span>
+    `,l.appendChild(u),l.appendChild(tt(d.items,s,o,d.key)),r.appendChild(l)}t.defectsContainer.appendChild(r)}function tt(t,e,i,n){const s=document.createElement("table");s.className="defects-table",s.innerHTML=`
+    <thead>
+      <tr>
+        <th>Rule</th>
+        <th>Category</th>
+        <th>Severity</th>
+        <th>Line</th>
+        <th>Message</th>
+        <th>Suggestion</th>
+      </tr>
+    </thead>
+  `;const o=document.createElement("tbody");return t.forEach((a,c)=>{const r=`${n}:${ce(a,c)}`,d=document.createElement("tr");d.dataset.defectKey=r,e===r&&d.classList.add("selected"),d.innerHTML=`
+      <td><code>${S(a.ruleId)}</code></td>
+      <td>${S(a.category)}</td>
+      <td><span class="badge ${a.severity.toLowerCase()}">${a.severity}</span></td>
+      <td class="line-cell">${a.line}</td>
+      <td>${S(a.message)}</td>
+      <td>${S(a.suggestion)}</td>
+    `,d.addEventListener("click",()=>{document.querySelectorAll(".defects-table tbody tr.selected").forEach(l=>l.classList.remove("selected")),d.classList.add("selected"),i({key:r,defect:a})}),o.appendChild(d)}),s.appendChild(o),s}function de(){return{codeInput:y("codeInput"),fileInput:y("fileInput"),sampleSelect:y("sampleSelect"),fileNameLabel:y("fileNameLabel"),autoAnalyzeToggle:y("autoAnalyze"),debounceDelayInput:y("debounceDelay"),analyzeBtn:y("analyzeBtn"),clearBtn:y("clearBtn"),statusText:y("statusText"),lineCountText:y("lineCountText"),resultsSection:y("resultsSection"),scoreValue:y("scoreValue"),scoreGrade:y("scoreGrade"),scoreBar:y("scoreBar"),totalDefects:y("totalDefects"),highCount:y("highCount"),mediumCount:y("mediumCount"),lowCount:y("lowCount"),categoryBreakdown:y("categoryBreakdown"),reportMeta:y("reportMeta"),categoryFilter:y("categoryFilter"),severityFilter:y("severityFilter"),searchFilter:y("searchFilter"),resetFiltersBtn:y("resetFiltersBtn"),filteredCount:y("filteredCount"),viewModeButtons:document.querySelectorAll("[data-view-mode]"),defectsContainer:y("defectsContainer"),emptyDefects:y("emptyDefects"),codeView:y("codeView"),selectedLineLabel:y("selectedLineLabel"),exportHtmlBtn:y("exportHtmlBtn"),exportJsonBtn:y("exportJsonBtn"),ruleCount:y("ruleCount"),rulesSummaryStrip:y("rulesSummaryStrip"),rulesSections:y("rulesSections"),categoryChipButtons:()=>document.querySelectorAll("[data-cat-chip]"),tabs:document.querySelectorAll(".tab"),tabPanels:document.querySelectorAll(".tab-panel")}}function ue(t){return t==="Syntax"||t==="Variables"||t==="Logic"||t==="Quality"?t:"ALL"}function st(t){return t.replace(/\.java$/i,"").replace(/[^a-zA-Z0-9_-]/g,"_")||"report"}function fe(t){const{summary:e}=t,i=et(e.qualityScore),n=e.totalDefects,s=I.map(a=>{const c=e.byCategory[a],r=n>0?Math.round(c/n*100):0;return`
+      <tr>
+        <td><strong>${S(B[a])}</strong></td>
+        <td style="width:80px">${c}</td>
+        <td style="width:80px">${r}%</td>
+        <td>
+          <div class="bar-bg"><div class="bar-fill cat-${a.toLowerCase()}" style="width:${r}%"></div></div>
+        </td>
+      </tr>`}).join(""),o=nt(t.defects).map(a=>{const c=a.items.map(r=>`
+          <tr>
+            <td><code>${S(r.ruleId)}</code></td>
+            <td><span class="badge ${r.severity.toLowerCase()}">${r.severity}</span></td>
+            <td>${r.line}</td>
+            <td>${S(r.message)}${r.snippet?`<pre>${S(r.snippet)}</pre>`:""}</td>
+            <td>${S(r.suggestion)}</td>
+          </tr>`).join("");return`
+      <section class="group">
+        <div class="group-header">
+          <h2>${S(a.label)}</h2>
+          <span class="pill">${a.items.length} ${a.items.length===1?"issue":"issues"}</span>
+        </div>
+        <table>
+          <thead><tr><th>Rule</th><th>Severity</th><th>Line</th><th>Message</th><th>Suggestion</th></tr></thead>
+          <tbody>${c}</tbody>
+        </table>
+      </section>`}).join("");return`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Code Quality Report — ${S(t.fileName)}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 28px auto; max-width: 1120px; padding: 0 20px; color: #0f172a; background: #f8fafc; line-height: 1.45; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    h2 { margin: 0; font-size: 16px; }
+    .meta { color: #64748b; font-size: 13px; }
+    .grade { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: ${i.color}; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
+    .card .label { font-size: 12px; color: #64748b; }
+    .card .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .section { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+    .group { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+    .group-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #f1f5f9; border-bottom: 1px solid #e2e8f0; }
+    .pill { font-size: 12px; font-weight: 600; color: #334155; background: #e2e8f0; padding: 2px 10px; border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { background: #f8fafc; font-weight: 600; color: #334155; }
+    code { background: #f1f5f9; padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+    pre { margin: 6px 0 0; padding: 6px 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px; overflow-x: auto; }
+    .bar-bg { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .cat-syntax { background: #dc2626; }
+    .cat-variables { background: #7c3aed; }
+    .cat-logic { background: #d97706; }
+    .cat-quality { background: #2563eb; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+    .badge.high { background: #dc2626; }
+    .badge.medium { background: #d97706; }
+    .badge.low { background: #2563eb; }
+    .empty { padding: 24px; text-align: center; color: #16a34a; font-weight: 600; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Automated Code Quality Report</h1>
+      <div class="meta">File: <strong>${S(t.fileName)}</strong> &middot; Lines: ${t.totalLines} &middot; Generated: ${S(new Date(t.timestamp).toLocaleString())}</div>
+    </div>
+    <span class="grade">${S(i.label)} (${e.qualityScore}/100)</span>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="label">Quality Score</div><div class="val" style="color:${i.color}">${e.qualityScore}/100</div></div>
+    <div class="card"><div class="label">Total Defects</div><div class="val">${e.totalDefects}</div></div>
+    <div class="card"><div class="label">HIGH (-5 pts)</div><div class="val" style="color:#dc2626">${e.bySeverity.HIGH}</div></div>
+    <div class="card"><div class="label">MEDIUM (-3 pts)</div><div class="val" style="color:#d97706">${e.bySeverity.MEDIUM}</div></div>
+    <div class="card"><div class="label">LOW (-1 pt)</div><div class="val" style="color:#2563eb">${e.bySeverity.LOW}</div></div>
+  </div>
+
+  <section class="section">
+    <h2 style="margin-bottom:10px">Category Breakdown</h2>
+    <table>
+      <thead><tr><th>Category</th><th>Count</th><th>Share</th><th>Distribution</th></tr></thead>
+      <tbody>${s}</tbody>
+    </table>
+  </section>
+
+  ${o||'<div class="empty">No defects detected! Clean code.</div>'}
+</body>
+</html>`}function he(t){const e=fe(t);it(e,`${st(t.fileName)}-report.html`,"text/html;charset=utf-8")}function pe(t){const e=JSON.stringify(t,null,2);it(e,`${st(t.fileName)}-report.json`,"application/json;charset=utf-8")}function me(t,e,i){t.ruleCount.textContent=String(z.length);const n=`
+    <button type="button" class="rule-filter-chip ${e==="ALL"?"active":""}" data-rule-cat="ALL">
+      All rules <strong>${z.length}</strong>
+    </button>
+  `,s=I.map(a=>{const c=z.filter(d=>d.category===a).length;return`
+      <button type="button" class="rule-filter-chip ${e===a?"active":""}" data-rule-cat="${a}">
+        ${S(a)} <strong>${c}</strong>
+      </button>
+    `}).join("");t.rulesSummaryStrip.innerHTML=n+s,t.rulesSummaryStrip.querySelectorAll("[data-rule-cat]").forEach(a=>{a.addEventListener("click",()=>{i(a.dataset.ruleCat||"ALL")})});const o=e==="ALL"?I:I.filter(a=>a===e);t.rulesSections.innerHTML=o.map(a=>{const c=z.filter(d=>d.category===a),r=c.map(d=>`
+          <tr>
+            <td><code>${S(d.id)}</code></td>
+            <td><span class="badge ${d.severity.toLowerCase()}">${d.severity}</span></td>
+            <td><strong>${S(d.title)}</strong></td>
+            <td>${S(d.description)}</td>
+          </tr>
+        `).join("");return`
+        <section class="panel rules-group">
+          <div class="panel-header">
+            <h3>${S(B[a])}</h3>
+            <span class="group-pill">${c.length} ${c.length===1?"rule":"rules"}</span>
+          </div>
+          <div class="table-wrap rules-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID</th>
+                  <th>Severity</th>
+                  <th>Title</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>${r}</tbody>
+            </table>
+          </div>
+        </section>
+      `}).join("")}function ge(){return{currentFileName:"Untitled.java",currentReport:null,selectedDefectKey:null,highlightedLine:null,viewMode:"table",activeRulesCategory:"ALL"}}function be(t,e,i,n){t.resultsSection.classList.remove("hidden");const{summary:s}=e,o=et(s.qualityScore);t.scoreValue.textContent=String(s.qualityScore),t.scoreGrade.textContent=o.label,t.scoreGrade.className=`grade-pill ${o.level}`,t.scoreBar.style.width=`${s.qualityScore}%`,t.scoreBar.style.backgroundColor=o.color,t.totalDefects.textContent=String(s.totalDefects),t.highCount.textContent=String(s.bySeverity.HIGH),t.mediumCount.textContent=String(s.bySeverity.MEDIUM),t.lowCount.textContent=String(s.bySeverity.LOW);const a=new Date(e.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});t.reportMeta.textContent=`${e.fileName} · ${e.totalLines} lines · analyzed at ${a}`,ot(t,e,i,n)}function ot(t,e,i,n){const s=e.summary.totalDefects;t.categoryBreakdown.innerHTML=I.map(o=>{const a=e.summary.byCategory[o],c=s>0?Math.round(a/s*100):0,r=i===o;return`
+      <button
+        type="button"
+        class="cat-card ${r?"active":""}"
+        data-cat-chip="${S(o)}"
+        aria-pressed="${String(r)}"
+        title="Filter defects to ${S(B[o])}"
+      >
+        <div class="cat-card-top">
+          <span class="cat-name">${S(o)}</span>
+          <strong class="cat-count">${a}</strong>
+        </div>
+        <div class="cat-bar-bg">
+          <div class="cat-bar-fill cat-${o.toLowerCase()}" style="width: ${c}%"></div>
+        </div>
+        <div class="cat-pct">${c}% of defects</div>
+      </button>
+    `}).join(""),t.categoryChipButtons().forEach(o=>{o.addEventListener("click",()=>{const a=o.dataset.catChip;n(i===a?"ALL":a)})})}function ye(){const t=de(),e=ge();let i=n();function n(){const f=Number(t.debounceDelayInput.value),h=Number.isFinite(f)&&f>=100?f:600;return oe(u,h)}function s(){const f=se.map(h=>{const p=document.createElement("option");return p.value=h.id,p.textContent=h.label,p});t.sampleSelect.append(...f)}function o(f,h){t.statusText.textContent=f,t.statusText.className=`status ${h}`}function a(){const f=t.codeInput.value,h=f.length===0?0:P(f).length;t.lineCountText.textContent=`${h} ${h===1?"line":"lines"}`}function c(){e.currentReport=null,e.selectedDefectKey=null,e.highlightedLine=null,t.resultsSection.classList.add("hidden"),o("Ready — paste Java code, upload a file, or pick a sample.","idle")}function r(){if(!e.currentReport)return[];const f=t.categoryFilter.value,h=t.severityFilter.value,p=t.searchFilter.value.trim().toLowerCase();return e.currentReport.defects.filter(b=>!(f!=="ALL"&&b.category!==f||h!=="ALL"&&b.severity!==h||p&&!`${b.ruleId} ${b.category} ${b.message} ${b.suggestion} ${b.snippet}`.toLowerCase().includes(p)))}function d(f){t.categoryFilter.value=f,l()}function l(){e.currentReport&&(ot(t,e.currentReport,t.categoryFilter.value,d),le(t,e.currentReport.defects,r(),e.viewMode,e.selectedDefectKey,({key:f,defect:h})=>{e.selectedDefectKey=f,e.highlightedLine=h.line,re(t,h.line,h.ruleId)}))}function u(){const f=t.codeInput.value;if(!f.trim()){c();return}o("Analyzing...","analyzing");const h=ie(f,e.currentFileName);e.currentReport=h,e.selectedDefectKey=null,e.highlightedLine=null,be(t,h,t.categoryFilter.value,d),l(),ae(t,f,h.defects,e.highlightedLine);const p=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});o(`Up to date (${p})`,"done")}function g(f="ALL"){e.activeRulesCategory=f,me(t,e.activeRulesCategory,g)}t.tabs.forEach(f=>{f.addEventListener("click",()=>{const h=f.dataset.tab;t.tabs.forEach(p=>{p.classList.toggle("active",p===f),p.setAttribute("aria-selected",String(p===f))}),t.tabPanels.forEach(p=>{p.classList.toggle("active",p.id===`tab-${h}`)})})}),t.viewModeButtons.forEach(f=>{f.addEventListener("click",()=>{const h=f.dataset.viewMode;e.viewMode=h,t.viewModeButtons.forEach(p=>{const b=p===f;p.classList.toggle("active",b),p.setAttribute("aria-pressed",String(b))}),l()})}),t.codeInput.addEventListener("input",()=>{if(a(),!t.codeInput.value.trim()){c();return}t.autoAnalyzeToggle.checked?(o("Typing...","typing"),i()):o("Auto-analyze is off — click Analyze to refresh.","idle")}),t.debounceDelayInput.addEventListener("change",()=>{i=n()}),t.analyzeBtn.addEventListener("click",u),t.clearBtn.addEventListener("click",()=>{t.codeInput.value="",t.sampleSelect.value="",e.currentFileName="Untitled.java",t.fileNameLabel.textContent=e.currentFileName,a(),c()}),t.fileInput.addEventListener("change",()=>{const f=t.fileInput.files?.[0];if(!f)return;const h=new FileReader;h.onload=()=>{e.currentFileName=f.name,t.fileNameLabel.textContent=e.currentFileName,t.sampleSelect.value="",t.codeInput.value=typeof h.result=="string"?h.result:"",a(),u()},h.readAsText(f),t.fileInput.value=""}),t.sampleSelect.addEventListener("change",()=>{const f=t.sampleSelect.value;!f||!(f in k)||(e.currentFileName=`${f}.java`,t.fileNameLabel.textContent=e.currentFileName,t.codeInput.value=k[f],a(),u())}),t.categoryFilter.addEventListener("change",()=>{t.categoryFilter.value=ue(t.categoryFilter.value),l()}),t.severityFilter.addEventListener("change",l),t.searchFilter.addEventListener("input",l),t.resetFiltersBtn.addEventListener("click",()=>{t.categoryFilter.value="ALL",t.severityFilter.value="ALL",t.searchFilter.value="",l()}),t.exportHtmlBtn.addEventListener("click",()=>{e.currentReport&&he(e.currentReport)}),t.exportJsonBtn.addEventListener("click",()=>{e.currentReport&&pe(e.currentReport)}),s(),g("ALL"),a()}ye();</script>
+  <style rel="stylesheet" crossorigin>:root{--bg: #f1f5f9;--surface: #ffffff;--surface-alt: #f8fafc;--border: #e2e8f0;--border-strong: #cbd5e1;--text: #0f172a;--muted: #64748b;--primary: #2563eb;--primary-hover: #1d4ed8;--primary-soft: #eff6ff;--high: #dc2626;--medium: #d97706;--low: #2563eb;--good: #16a34a;--cat-syntax: #dc2626;--cat-variables: #7c3aed;--cat-logic: #d97706;--cat-quality: #2563eb;--radius: 10px;--shadow: 0 1px 3px rgba(15, 23, 42, .06)}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}.app{max-width:1380px;margin:0 auto;padding:20px 20px 44px}.hidden{display:none!important}.muted{color:var(--muted);font-size:12px;font-weight:400}code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--surface-alt);padding:1px 5px;border-radius:4px;border:1px solid var(--border)}.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}.topbar h1{margin:0;font-size:22px;letter-spacing:-.02em}.subtitle{margin:2px 0 0;font-size:13px;color:var(--muted)}.tabs{display:flex;gap:6px;background:var(--surface);padding:4px;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow)}.tab{border:none;background:transparent;padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted);transition:background-color .15s ease,color .15s ease}.tab:hover{color:var(--text)}.tab.active{background:var(--primary);color:#fff}.tab-panel{display:none}.tab-panel.active{display:block}.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}.section-header,.panel-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.section-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.section-header h2,.panel-header h2,.panel-header h3{margin:0;font-size:15px}.step-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:700}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;margin-bottom:10px}.toolbar-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.btn,.file-btn,select,input[type=number],input[type=text]{font-family:inherit;font-size:13px;padding:6px 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text)}.btn,.file-btn{cursor:pointer;font-weight:500;transition:background-color .15s ease,border-color .15s ease}.btn:hover,.file-btn:hover{background:var(--surface-alt);border-color:var(--border-strong)}.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}.btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}.btn-subtle{color:var(--muted)}.file-label{font-size:12px;color:var(--muted);background:var(--surface-alt);border:1px solid var(--border);padding:2px 8px;border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.toggle{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}.delay-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.delay-label input{width:72px;padding:5px 8px}.status-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px}.status{font-weight:600}.status.idle{color:var(--muted)}.status.typing{color:var(--medium)}.status.analyzing{color:var(--primary)}.status.done{color:var(--good)}textarea#codeInput{width:100%;min-height:220px;resize:vertical;padding:12px;border:1px solid var(--border);border-radius:8px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;tab-size:4}textarea#codeInput:focus{outline:2px solid var(--primary);outline-offset:1px}.results-section{margin-top:16px;display:flex;flex-direction:column;gap:16px}.export-group{display:flex;gap:8px;flex-wrap:wrap}.summary-grid{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:12px;margin-bottom:12px}.card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}.score-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.card-label{font-size:12px;color:var(--muted);font-weight:500}.card-value,.score-value{font-size:26px;font-weight:700;margin-top:2px}.score-value small{font-size:14px;font-weight:500;color:var(--muted);margin-left:2px}.grade-pill{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;color:#fff}.grade-pill.good{background:var(--good)}.grade-pill.fair{background:var(--medium)}.grade-pill.poor{background:var(--high)}.score-bar-bg{height:8px;background:var(--border);border-radius:999px;margin-top:8px;overflow:hidden}.score-bar{height:100%;width:100%;background:var(--good);border-radius:999px;transition:width .25s ease,background-color .25s ease}.sev-high-card .card-value{color:var(--high)}.sev-med-card .card-value{color:var(--medium)}.sev-low-card .card-value{color:var(--low)}.category-breakdown{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.cat-card{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;font-family:inherit;transition:border-color .15s ease,background-color .15s ease}.cat-card:hover{border-color:var(--border-strong);background:var(--surface-alt)}.cat-card.active{border-color:var(--primary);background:var(--primary-soft)}.cat-card-top{display:flex;justify-content:space-between;align-items:center}.cat-name{font-size:12.5px;font-weight:600;color:var(--text)}.cat-count{font-size:15px;color:var(--text)}.cat-bar-bg{height:6px;background:var(--border);border-radius:999px;overflow:hidden}.cat-bar-fill{height:100%;border-radius:999px;transition:width .25s ease}.cat-bar-fill.cat-syntax{background:var(--cat-syntax)}.cat-bar-fill.cat-variables{background:var(--cat-variables)}.cat-bar-fill.cat-logic{background:var(--cat-logic)}.cat-bar-fill.cat-quality{background:var(--cat-quality)}.cat-pct{font-size:11px;color:var(--muted)}.split-view{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start}.segmented{display:inline-flex;background:var(--surface-alt);border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px}.seg-btn{border:none;background:transparent;padding:4px 10px;border-radius:5px;font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}.seg-btn.active{background:var(--surface);color:var(--primary);box-shadow:0 1px 2px #0f172a14}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.filters input[type=text]{flex:1 1 180px;min-width:160px}.table-wrap{overflow-x:auto;max-height:500px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}tr:last-child td{border-bottom:none}th{position:sticky;top:0;background:var(--surface-alt);font-weight:600;z-index:1}.defects-table tbody tr{cursor:pointer}.defects-table tbody tr:hover{background:var(--surface-alt)}.defects-table tbody tr.selected{background:#dbeafe}.line-cell{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:600}.defect-groups{display:flex;flex-direction:column;gap:10px;padding:10px}.defect-group{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}.defect-group-header{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--surface-alt);cursor:pointer;list-style:none;font-weight:600;font-size:13px;border-bottom:1px solid var(--border)}.defect-group:not([open]) .defect-group-header{border-bottom:none}.defect-group-header::-webkit-details-marker{display:none}.group-pill{font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;background:#e2e8f0;color:#334155}.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;color:#fff;letter-spacing:.02em}.badge.high{background:var(--high)}.badge.medium{background:var(--medium)}.badge.low{background:var(--low)}.empty-state{padding:24px;text-align:center;color:var(--muted);font-size:13px}.code-legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;color:var(--muted)}.legend-item{display:inline-flex;align-items:center;gap:5px}.dot{display:inline-block;width:9px;height:9px;border-radius:999px}.dot-high{background:var(--high)}.dot-medium{background:var(--medium)}.dot-low{background:var(--low)}.dot-selected{background:#facc15}.code-view{max-height:500px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.55}.code-line{display:flex;padding:0 10px 0 0;white-space:pre;min-width:max-content}.code-line .ln{display:inline-block;width:42px;padding-right:10px;text-align:right;color:#64748b;user-select:none;flex-shrink:0;border-right:1px solid #1e293b;margin-right:10px}.code-line.has-high{background:#dc262638}.code-line.has-medium{background:#d9770633}.code-line.has-low{background:#2563eb33}.code-line.has-high .ln{color:#fca5a5;font-weight:700}.code-line.has-medium .ln{color:#fcd34d;font-weight:700}.code-line.has-low .ln{color:#93c5fd;font-weight:700}.code-line.highlighted{outline:2px solid #facc15;outline-offset:-2px;background:#facc1538}.rules-overview{margin-bottom:16px}.rules-summary-strip{display:flex;gap:8px;flex-wrap:wrap}.rule-filter-chip{border:1px solid var(--border);background:var(--surface-alt);color:var(--text);border-radius:999px;padding:5px 12px;font-family:inherit;font-size:12.5px;cursor:pointer}.rule-filter-chip strong{margin-left:4px;color:var(--muted)}.rule-filter-chip.active{background:var(--primary);border-color:var(--primary);color:#fff}.rule-filter-chip.active strong{color:#dbeafe}.rules-sections{display:flex;flex-direction:column;gap:14px}.rules-table-wrap{max-height:none}@media(max-width:1080px){.summary-grid,.category-breakdown{grid-template-columns:repeat(2,1fr)}.split-view{grid-template-columns:1fr}}@media(max-width:640px){.summary-grid,.category-breakdown{grid-template-columns:1fr}}</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Automated Code Quality Checker</h1>
+        <p class="subtitle">Static Java analyzer running entirely in your browser &middot; SWE314</p>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Workspace views">
+        <button class="tab active" data-tab="analyzer" role="tab" aria-selected="true">Analyzer</button>
+        <button class="tab" data-tab="rules" role="tab" aria-selected="false">
+          Rules (<span id="ruleCount">0</span>)
+        </button>
+      </nav>
+    </header>
+
+    <!-- Analyzer Tab -->
+    <main id="tab-analyzer" class="tab-panel active">
+      <!-- 1. Source Input -->
+      <section class="panel input-panel" aria-labelledby="sourceHeading">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="step-badge">1</span>
+            <h2 id="sourceHeading">Source Input</h2>
+            <span id="fileNameLabel" class="file-label">Untitled.java</span>
+          </div>
+          <span id="lineCountText" class="muted">0 lines</span>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group" aria-label="Load source">
+            <label class="file-btn">
+              Upload .java file
+              <input type="file" id="fileInput" accept=".java,.txt" hidden />
+            </label>
+            <select id="sampleSelect" aria-label="Load sample Java file">
+              <option value="">Load sample…</option>
+            </select>
+          </div>
+
+          <div class="toolbar-group" aria-label="Analysis controls">
+            <label class="toggle">
+              <input type="checkbox" id="autoAnalyze" checked />
+              <span>Auto-analyze</span>
+            </label>
+            <label class="delay-label">
+              Delay (ms)
+              <input type="number" id="debounceDelay" min="100" max="5000" step="100" value="600" />
+            </label>
+            <button id="analyzeBtn" class="btn primary">Analyze</button>
+            <button id="clearBtn" class="btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="status-row">
+          <span id="statusText" class="status idle">Ready — paste Java code, upload a file, or pick a sample.</span>
+        </div>
+
+        <textarea
+          id="codeInput"
+          spellcheck="false"
+          placeholder="Paste your Java source code here..."
+        ></textarea>
+      </section>
+
+      <!-- Results Workspace -->
+      <div id="resultsSection" class="results-section hidden">
+        <!-- 2. Analysis Summary -->
+        <section class="panel summary-panel" aria-labelledby="summaryHeading">
+          <div class="section-header">
+            <div class="section-title">
+              <span class="step-badge">2</span>
+              <h2 id="summaryHeading">Analysis Summary</h2>
+              <span id="reportMeta" class="muted"></span>
+            </div>
+            <div class="export-group">
+              <button id="exportHtmlBtn" class="btn">Download HTML report</button>
+              <button id="exportJsonBtn" class="btn">Download JSON</button>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <div class="card score-card">
+              <div class="score-card-top">
+                <div class="card-label">Quality Score</div>
+                <span id="scoreGrade" class="grade-pill good">Excellent</span>
+              </div>
+              <div class="score-value"><span id="scoreValue">100</span><small>/100</small></div>
+              <div class="score-bar-bg">
+                <div id="scoreBar" class="score-bar"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-label">Total Defects</div>
+              <div class="card-value" id="totalDefects">0</div>
+            </div>
+            <div class="card sev-high-card">
+              <div class="card-label">HIGH (-5 pts)</div>
+              <div class="card-value" id="highCount">0</div>
+            </div>
+            <div class="card sev-med-card">
+              <div class="card-label">MEDIUM (-3 pts)</div>
+              <div class="card-value" id="mediumCount">0</div>
+            </div>
+            <div class="card sev-low-card">
+              <div class="card-label">LOW (-1 pt)</div>
+              <div class="card-value" id="lowCount">0</div>
+            </div>
+          </div>
+
+          <div id="categoryBreakdown" class="category-breakdown" aria-label="Defects by category"></div>
+        </section>
+
+        <!-- 3. Inspection Workspace -->
+        <div class="split-view">
+          <section class="panel defects-panel" aria-labelledby="defectsHeading">
+            <div class="section-header">
+              <div class="section-title">
+                <span class="step-badge">3</span>
+                <h2 id="defectsHeading">Defects <span id="filteredCount" class="muted"></span></h2>
+              </div>
+              <div class="segmented" role="group" aria-label="Defects view mode">
+                <button type="button" class="seg-btn active" data-view-mode="table" aria-pressed="true">Table</button>
+                <button type="button" class="seg-btn" data-view-mode="category" aria-pressed="false">By Category</button>
+                <button type="button" class="seg-btn" data-view-mode="severity" aria-pressed="false">By Severity</button>
+              </div>
+            </div>
+
+            <div class="filters">
+              <select id="categoryFilter" aria-label="Filter by category">
+                <option value="ALL">All categories</option>
+                <option value="Syntax">Syntax</option>
+                <option value="Variables">Variables</option>
+                <option value="Logic">Logic</option>
+                <option value="Quality">Quality</option>
+              </select>
+              <select id="severityFilter" aria-label="Filter by severity">
+                <option value="ALL">All severities</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+              </select>
+              <input type="text" id="searchFilter" placeholder="Search rule, message, suggestion…" />
+              <button type="button" id="resetFiltersBtn" class="btn btn-subtle">Reset</button>
+            </div>
+
+            <div class="table-wrap">
+              <div id="defectsContainer"></div>
+              <div id="emptyDefects" class="empty-state hidden"></div>
+            </div>
+          </section>
+
+          <section class="panel code-view-panel" aria-labelledby="codeViewHeading">
+            <div class="section-header">
+              <h2 id="codeViewHeading">Code View</h2>
+              <span id="selectedLineLabel" class="muted">Click a defect row to highlight its line</span>
+            </div>
+            <div class="code-legend" aria-label="Severity highlight legend">
+              <span class="legend-item"><i class="dot dot-high"></i>HIGH</span>
+              <span class="legend-item"><i class="dot dot-medium"></i>MEDIUM</span>
+              <span class="legend-item"><i class="dot dot-low"></i>LOW</span>
+              <span class="legend-item"><i class="dot dot-selected"></i>Selected</span>
+            </div>
+            <div id="codeView" class="code-view"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Rules Tab -->
+    <main id="tab-rules" class="tab-panel">
+      <section class="panel rules-overview">
+        <div class="section-header">
+          <div>
+            <h2>Detection Rules Catalog</h2>
+            <p class="subtitle">Scoring starts at 100 and deducts HIGH (5), MEDIUM (3), and LOW (1) down to a minimum of 0.</p>
+          </div>
+        </div>
+        <div id="rulesSummaryStrip" class="rules-summary-strip" aria-label="Filter rules by category"></div>
+      </section>
+
+      <div id="rulesSections" class="rules-sections"></div>
+    </main>
+  </div>
+
+</body>
+</html>
